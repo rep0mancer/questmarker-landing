@@ -229,6 +229,11 @@ class StaticSiteValidationTests(unittest.TestCase):
 
         self.assertNotIn("never miss a mission-critical deadline", index_text)
         self.assertNotIn("your data stays on your device", index_text)
+        self.assertNotIn("skin-specific haptics", index_text)
+        self.assertIn(
+            "skin-specific visual completion feedback and timing",
+            index_text,
+        )
         self.assertNotIn("the questmarker app version shown in settings", support_text)
         self.assertIn(
             "optional local notifications require notification permission and use "
