@@ -23,10 +23,23 @@ class DocumentParser(HTMLParser):
         self.forms: list[dict[str, str]] = []
         self.scripts: list[dict[str, str]] = []
         self.text_parts: list[str] = []
+        self._load_time_attribute_urls: list[str] = []
+        self._css_parts: list[str] = []
+        self._inside_style = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = {name.lower(): value or "" for name, value in attrs}
         tag = tag.lower()
+        for attribute in ("src", "data", "poster"):
+            self._record_external_url(attributes.get(attribute, ""))
+        for attribute in ("srcset", "imagesrcset"):
+            for candidate in attributes.get(attribute, "").split(","):
+                self._record_external_url(candidate.strip().split(" ", 1)[0])
+        if tag not in {"a", "area"}:
+            self._record_external_url(attributes.get("href", ""))
+        if attributes.get("style"):
+            self._css_parts.append(attributes["style"])
+
         if tag == "a":
             self.links.append(attributes)
         elif tag == "img":
@@ -37,9 +50,36 @@ class DocumentParser(HTMLParser):
             self.forms.append(attributes)
         elif tag == "script":
             self.scripts.append(attributes)
+        elif tag == "style":
+            self._inside_style = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "style":
+            self._inside_style = False
 
     def handle_data(self, data: str) -> None:
         self.text_parts.append(data)
+        if self._inside_style:
+            self._css_parts.append(data)
+
+    def _record_external_url(self, url: str) -> None:
+        if url and is_external(url):
+            self._load_time_attribute_urls.append(url)
+
+    @property
+    def external_load_time_urls(self) -> list[str]:
+        css = "\n".join(self._css_parts)
+        css_urls = re.findall(
+            r"url\(\s*[\"']?((?:https?:)?//[^\"')\s]+)",
+            css,
+            flags=re.IGNORECASE,
+        )
+        css_imports = re.findall(
+            r"@import\s+(?:url\(\s*)?[\"']?((?:https?:)?//[^\"')\s;]+)",
+            css,
+            flags=re.IGNORECASE,
+        )
+        return list(dict.fromkeys(self._load_time_attribute_urls + css_urls + css_imports))
 
     @property
     def visible_text(self) -> str:
@@ -123,6 +163,8 @@ class StaticSiteValidationTests(unittest.TestCase):
             for stylesheet in parser.stylesheets:
                 if is_external(stylesheet.get("href", "")):
                     violations.append(f"{page.name}: third-party stylesheet")
+            for url in parser.external_load_time_urls:
+                violations.append(f"{page.name}: third-party load-time resource {url}")
             if re.search(
                 r"https://github\.com/rep0mancer/QuestMarker(?:[/?#\"']|$)",
                 source,
