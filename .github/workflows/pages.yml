@@ -36,7 +36,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir _site
-          cp index.html privacy.html support.html _site/
+          cp index.html privacy.html support.html imprint.html _site/
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload artifact
