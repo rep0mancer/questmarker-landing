@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Validate QuestMarker's static release-policy website."""
+
+from __future__ import annotations
+
+import re
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlparse
+
+
+ROOT = Path(__file__).resolve().parent.parent
+REQUIRED_PAGES = ("index.html", "privacy.html", "support.html")
+
+
+class DocumentParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.links: list[dict[str, str]] = []
+        self.images: list[dict[str, str]] = []
+        self.stylesheets: list[dict[str, str]] = []
+        self.forms: list[dict[str, str]] = []
+        self.scripts: list[dict[str, str]] = []
+        self.text_parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = {name.lower(): value or "" for name, value in attrs}
+        tag = tag.lower()
+        if tag == "a":
+            self.links.append(attributes)
+        elif tag == "img":
+            self.images.append(attributes)
+        elif tag == "link" and "stylesheet" in attributes.get("rel", "").lower().split():
+            self.stylesheets.append(attributes)
+        elif tag == "form":
+            self.forms.append(attributes)
+        elif tag == "script":
+            self.scripts.append(attributes)
+
+    def handle_data(self, data: str) -> None:
+        self.text_parts.append(data)
+
+    @property
+    def visible_text(self) -> str:
+        return " ".join(" ".join(self.text_parts).split())
+
+
+def parse_file(path: Path) -> tuple[str, DocumentParser]:
+    source = path.read_text(encoding="utf-8")
+    parser = DocumentParser()
+    parser.feed(source)
+    return source, parser
+
+
+def is_external(url: str) -> bool:
+    return urlparse(url).scheme.lower() in {"http", "https"} or url.startswith("//")
+
+
+class StaticSiteValidationTests(unittest.TestCase):
+    maxDiff = None
+
+    def existing_pages(self) -> list[Path]:
+        return [ROOT / page for page in REQUIRED_PAGES if (ROOT / page).is_file()]
+
+    def test_required_pages_and_internal_links(self) -> None:
+        missing = [page for page in REQUIRED_PAGES if not (ROOT / page).is_file()]
+        self.assertEqual(missing, [], f"Missing required page(s): {', '.join(missing)}")
+
+        _, index = parse_file(ROOT / "index.html")
+        index_hrefs = {link.get("href", "") for link in index.links}
+        self.assertIn("privacy.html", index_hrefs)
+        self.assertIn("support.html", index_hrefs)
+
+        broken: list[str] = []
+        for page_name in REQUIRED_PAGES:
+            _, parser = parse_file(ROOT / page_name)
+            for link in parser.links:
+                href = link.get("href", "").strip()
+                if not href or href.startswith(("#", "mailto:", "tel:")) or is_external(href):
+                    continue
+                destination = href.split("#", 1)[0].split("?", 1)[0]
+                if destination and not (ROOT / destination).is_file():
+                    broken.append(f"{page_name} -> {href}")
+        self.assertEqual(broken, [], f"Broken internal link(s): {broken}")
+
+    def test_no_stale_or_third_party_embeds(self) -> None:
+        violations: list[str] = []
+        analytics_markers = (
+            "google-analytics",
+            "googletagmanager",
+            "gtag(",
+            "analytics.js",
+            "plausible.io",
+            "usefathom.com",
+            "segment.com",
+            "mixpanel",
+        )
+
+        for page in self.existing_pages():
+            source, parser = parse_file(page)
+            upper_text = parser.visible_text.upper()
+            lower_source = source.lower()
+
+            if "REWARD" in upper_text:
+                violations.append(f"{page.name}: stale REWARD copy")
+            if re.search(r"\bXP\b", upper_text):
+                violations.append(f"{page.name}: stale XP copy")
+            for marker in ("fonts.googleapis.com", "fonts.gstatic.com"):
+                if marker in lower_source:
+                    violations.append(f"{page.name}: external font reference {marker}")
+            if parser.scripts or "<script" in lower_source:
+                violations.append(f"{page.name}: script element")
+            if any(marker in lower_source for marker in analytics_markers):
+                violations.append(f"{page.name}: analytics/tracking integration")
+            if re.search(r"tracking[-_ ]?pixel|pixel[-_ ]?tracking", lower_source):
+                violations.append(f"{page.name}: tracking pixel")
+            if parser.forms:
+                violations.append(f"{page.name}: form element")
+            for image in parser.images:
+                if is_external(image.get("src", "")):
+                    violations.append(f"{page.name}: third-party image")
+            for stylesheet in parser.stylesheets:
+                if is_external(stylesheet.get("href", "")):
+                    violations.append(f"{page.name}: third-party stylesheet")
+            if re.search(
+                r"https://github\.com/rep0mancer/QuestMarker(?:[/?#\"']|$)",
+                source,
+                flags=re.IGNORECASE,
+            ):
+                violations.append(f"{page.name}: dead rep0mancer/QuestMarker source link")
+
+        self.assertEqual(violations, [], "\n".join(violations))
+
+    def test_privacy_policy_contract(self) -> None:
+        path = ROOT / "privacy.html"
+        self.assertTrue(path.is_file(), "privacy.html is required")
+        _, parser = parse_file(path)
+        text = parser.visible_text.lower()
+
+        required_statements = {
+            "local storage": "stored locally on your device",
+            "optional Reminders access": "optional apple reminders access",
+            "Reminders deletion": "delete imported reminders",
+            "local notifications": "local notifications",
+            "StoreKit": "storekit",
+            "backups": "device backups",
+            "no developer backend": "no developer-operated backend",
+            "no analytics": "no analytics",
+            "effective date": "effective date",
+            "no advertising SDK": "no advertising sdk",
+        }
+        missing = [label for label, phrase in required_statements.items() if phrase not in text]
+        self.assertEqual(missing, [], f"Privacy contract missing: {missing}")
+
+    def test_support_privacy_warning(self) -> None:
+        path = ROOT / "support.html"
+        self.assertTrue(path.is_file(), "support.html is required")
+        _, parser = parse_file(path)
+        text = parser.visible_text.lower()
+
+        for phrase in ("github issues", "may be public", "tasks", "reminders", "receipt"):
+            self.assertIn(phrase, text)
+
+        new_issue_url = "https://github.com/rep0mancer/questmarker-landing/issues/new"
+        issue_actions = [
+            link
+            for link in parser.links
+            if link.get("href") == new_issue_url
+            and "primary-action" in link.get("class", "").split()
+        ]
+        self.assertTrue(issue_actions, "Support needs a prominent primary issue action")
+
+        github_privacy = (
+            "https://docs.github.com/en/site-policy/privacy-policies/"
+            "github-general-privacy-statement"
+        )
+        self.assertIn(github_privacy, {link.get("href", "") for link in parser.links})
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
