@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 
 ROOT = Path(__file__).resolve().parent.parent
-REQUIRED_PAGES = ("index.html", "privacy.html", "support.html")
+REQUIRED_PAGES = ("index.html", "privacy.html", "support.html", "imprint.html")
 
 
 class DocumentParser(HTMLParser):
@@ -126,10 +126,17 @@ class StaticSiteValidationTests(unittest.TestCase):
         index_hrefs = {link.get("href", "") for link in index.links}
         self.assertIn("privacy.html", index_hrefs)
         self.assertIn("support.html", index_hrefs)
+        self.assertIn("imprint.html", index_hrefs)
 
         broken: list[str] = []
         for page_name in REQUIRED_PAGES:
             _, parser = parse_file(ROOT / page_name)
+            page_hrefs = {link.get("href", "") for link in parser.links}
+            self.assertIn(
+                "imprint.html",
+                page_hrefs,
+                f"{page_name} must link to the imprint",
+            )
             for link in parser.links:
                 href = link.get("href", "").strip()
                 if not href or href.startswith(("#", "mailto:", "tel:")) or is_external(href):
@@ -206,6 +213,8 @@ class StaticSiteValidationTests(unittest.TestCase):
             "no analytics": "no analytics",
             "effective date": "effective date",
             "no advertising SDK": "no advertising sdk",
+            "GitHub Pages hosting": "hosted with github pages",
+            "GitHub Pages IP logging": "ip address",
         }
         missing = [label for label, phrase in required_statements.items() if phrase not in text]
         self.assertEqual(missing, [], f"Privacy contract missing: {missing}")
@@ -308,6 +317,43 @@ class StaticSiteValidationTests(unittest.TestCase):
         ):
             self.assertIn(phrase, text)
 
+    def test_private_imprint_contract(self) -> None:
+        path = ROOT / "imprint.html"
+        self.assertTrue(path.is_file(), "imprint.html is required")
+        source, parser = parse_file(path)
+        text = parser.visible_text.lower()
+
+        for phrase in (
+            "legal notice / impressum",
+            "website operator",
+            "andreas steiner",
+            "steinerx93@gmail.com",
+            "information about and support for the questmarker ios app",
+            "responsible for content",
+            "hosted with github pages",
+            "ip address",
+        ):
+            self.assertIn(phrase, text)
+
+        self.assertNotIn("private website operator", source.lower())
+        self.assertIn(
+            "we do not add cookies, scripts, analytics, or tracking resources",
+            text,
+        )
+
+        hrefs = {link.get("href", "") for link in parser.links}
+        self.assertIn("mailto:steinerx93@gmail.com", hrefs)
+        self.assertNotIn("mailto:flowreader@proton.me", hrefs)
+        self.assertIn("support.html", hrefs)
+        self.assertEqual(len(re.findall(r"<main\b", source, flags=re.IGNORECASE)), 1)
+        current_links = [
+            link
+            for link in parser.links
+            if link.get("href") == "imprint.html"
+            and link.get("aria-current") == "page"
+        ]
+        self.assertTrue(current_links, "Imprint navigation needs aria-current=page")
+
     def test_load_time_resource_guard_rejects_embeds_but_allows_links(self) -> None:
         source = """
             <style>
@@ -401,7 +447,7 @@ class StaticSiteValidationTests(unittest.TestCase):
         for statement in (
             "rm -rf _site",
             "mkdir _site",
-            "cp index.html privacy.html support.html _site/",
+            "cp index.html privacy.html support.html imprint.html _site/",
             "path: '_site'",
         ):
             self.assertIn(statement, workflow)
