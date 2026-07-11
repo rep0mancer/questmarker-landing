@@ -30,13 +30,28 @@ class DocumentParser(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = {name.lower(): value or "" for name, value in attrs}
         tag = tag.lower()
-        for attribute in ("src", "data", "poster"):
+        for attribute in ("src", "data", "poster", "action", "formaction"):
             self._record_external_url(attributes.get(attribute, ""))
         for attribute in ("srcset", "imagesrcset"):
             for candidate in attributes.get(attribute, "").split(","):
                 self._record_external_url(candidate.strip().split(" ", 1)[0])
         if tag not in {"a", "area"}:
             self._record_external_url(attributes.get("href", ""))
+        self._record_external_url(attributes.get("xlink:href", ""))
+        for ping_url in attributes.get("ping", "").split():
+            self._record_external_url(ping_url)
+        if tag == "meta" and attributes.get("http-equiv", "").lower() == "refresh":
+            refresh = re.search(
+                r"(?:^|;)\s*url\s*=\s*([\"']?)([^\"';\s]+)\1",
+                attributes.get("content", ""),
+                flags=re.IGNORECASE,
+            )
+            if refresh:
+                self._record_external_url(refresh.group(2))
+        if tag == "iframe" and attributes.get("srcdoc"):
+            embedded = DocumentParser()
+            embedded.feed(attributes["srcdoc"])
+            self._load_time_attribute_urls.extend(embedded.external_load_time_urls)
         if attributes.get("style"):
             self._css_parts.append(attributes["style"])
 
@@ -206,6 +221,52 @@ class StaticSiteValidationTests(unittest.TestCase):
             text,
         )
 
+    def test_landing_copy_is_accurate_and_backup_qualified(self) -> None:
+        _, index = parse_file(ROOT / "index.html")
+        _, support = parse_file(ROOT / "support.html")
+        index_text = index.visible_text.lower()
+        support_text = support.visible_text.lower()
+
+        self.assertNotIn("never miss a mission-critical deadline", index_text)
+        self.assertNotIn("your data stays on your device", index_text)
+        self.assertNotIn("the questmarker app version shown in settings", support_text)
+        self.assertIn(
+            "optional local notifications require notification permission and use "
+            "the reminder time you schedule",
+            index_text,
+        )
+        self.assertIn(
+            "tasks and settings are stored locally and may be included in normal "
+            "apple device backups",
+            index_text,
+        )
+
+    def test_landing_has_main_nav_label_and_accessible_secondary_contrast(self) -> None:
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertRegex(source, r"<nav\b[^>]*\baria-label=[\"'][^\"']+[\"']")
+        self.assertEqual(len(re.findall(r"<main\b", source, flags=re.IGNORECASE)), 1)
+
+        match = re.search(r"--secondary:\s*(#[0-9A-Fa-f]{6})", source)
+        self.assertIsNotNone(match, "Landing page needs a --secondary color token")
+        secondary = match.group(1)
+
+        def luminance(hex_color: str) -> float:
+            channels = [int(hex_color[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+            linear = [
+                channel / 12.92
+                if channel <= 0.04045
+                else ((channel + 0.055) / 1.055) ** 2.4
+                for channel in channels
+            ]
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+        def contrast(first: str, second: str) -> float:
+            lighter, darker = sorted((luminance(first), luminance(second)), reverse=True)
+            return (lighter + 0.05) / (darker + 0.05)
+
+        self.assertGreaterEqual(contrast(secondary, "#0A0A0F"), 4.5)
+        self.assertGreaterEqual(contrast(secondary, "#14141F"), 4.5)
+
     def test_support_privacy_warning(self) -> None:
         path = ROOT / "support.html"
         self.assertTrue(path.is_file(), "support.html is required")
@@ -260,7 +321,12 @@ class StaticSiteValidationTests(unittest.TestCase):
             <img srcset="https://tracker.example/one.webp 1x,
                          https://tracker.example/two.webp 2x">
             <custom-media data="https://tracker.example/custom"></custom-media>
-            <a href="https://github.com/rep0mancer/questmarker-landing/issues/new">
+            <iframe srcdoc='<iframe srcdoc="&amp;lt;img src=&amp;quot;https://tracker.example/srcdoc-deep.png&amp;quot;&amp;gt;"></iframe>'></iframe>
+            <svg><use xlink:href="https://tracker.example/sprite.svg#icon"></use></svg>
+            <meta http-equiv="refresh" content="0; url=https://tracker.example/refresh">
+            <button formaction="https://tracker.example/submit">Submit</button>
+            <a href="https://github.com/rep0mancer/questmarker-landing/issues/new"
+               ping="https://tracker.example/ping">
                 User-click support link
             </a>
         """
@@ -282,6 +348,11 @@ class StaticSiteValidationTests(unittest.TestCase):
             "https://tracker.example/one.webp",
             "https://tracker.example/two.webp",
             "https://tracker.example/custom",
+            "https://tracker.example/srcdoc-deep.png",
+            "https://tracker.example/sprite.svg#icon",
+            "https://tracker.example/refresh",
+            "https://tracker.example/submit",
+            "https://tracker.example/ping",
         }
         actual = set(getattr(parser, "external_load_time_urls", []))
         self.assertEqual(actual, expected)
@@ -289,6 +360,55 @@ class StaticSiteValidationTests(unittest.TestCase):
             "https://github.com/rep0mancer/questmarker-landing/issues/new",
             actual,
         )
+
+    def test_pages_workflow_is_pinned_allowlisted_timed_and_isolated(self) -> None:
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+        expected_pins = {
+            "actions/checkout": (
+                "9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0",
+                "v7.0.0",
+                2,
+            ),
+            "actions/configure-pages": (
+                "45bfe0192ca1faeb007ade9deae92b16b8254a0d",
+                "v6.0.0",
+                1,
+            ),
+            "actions/upload-pages-artifact": (
+                "fc324d3547104276b827a68afc52ff2a11cc49c9",
+                "v5.0.0",
+                1,
+            ),
+            "actions/deploy-pages": (
+                "cd2ce8fcbc39b97be8ca5fce6e763baed58fa128",
+                "v5.0.0",
+                1,
+            ),
+        }
+        for action, (sha, version, count) in expected_pins.items():
+            pin = f"uses: {action}@{sha} # {version}"
+            self.assertEqual(workflow.count(pin), count, f"Unexpected pin for {action}")
+        self.assertNotRegex(
+            workflow,
+            r"uses:\s+actions/(?:checkout|configure-pages|upload-pages-artifact|deploy-pages)@v\d",
+        )
+
+        for statement in (
+            "rm -rf _site",
+            "mkdir _site",
+            "cp index.html privacy.html support.html _site/",
+            "path: '_site'",
+        ):
+            self.assertIn(statement, workflow)
+        self.assertNotIn("path: '.'", workflow)
+
+        self.assertIn("questmarker-site-pr-{0}", workflow)
+        self.assertIn("questmarker-pages-production", workflow)
+        self.assertIn(
+            "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+            workflow,
+        )
+        self.assertEqual(workflow.count("timeout-minutes:"), 3)
 
 
 if __name__ == "__main__":
