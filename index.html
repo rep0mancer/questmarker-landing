@@ -3,18 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QuestMarker — Turn Every Task Into an Epic Quest</title>
-    <meta name="description" content="Your daily tasks, transformed. QuestMarker turns ordinary to-dos into immersive game-style quests with stunning visual skins. iOS app with Cybershock, Nukeboy & Helljumpers themes.">
-    <meta property="og:title" content="QuestMarker — Turn Every Task Into an Epic Quest">
-    <meta property="og:description" content="Gamified to-do app with cyberpunk, retro-terminal & tactical sci-fi skins. Your tasks have never looked this good.">
+    <title>QuestMarker — Tasks With Character</title>
+    <meta name="description" content="QuestMarker is an iOS task manager with three distinctive visual skins, local storage, reminders, and focused completion feedback.">
+    <meta property="og:title" content="QuestMarker — Tasks With Character">
+    <meta property="og:description" content="A focused iOS task manager with cyber, retro-terminal, and tactical sci-fi interfaces.">
     <meta property="og:type" content="website">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
     <style>
         :root { --bg: #0A0A0F; --surface: #14141F; --surface-elevated: #1A1A28; --primary: #FFFFFF; --accent: #00F0FF; --accent-glow: rgba(0, 240, 255, 0.25); --accent-secondary: #FF2D6B; --accent-secondary-glow: rgba(255, 45, 107, 0.25); --nukeboy: #39FF14; --helljumpers: #FFB800; --secondary: #6B7280; --border: #1F1F2E; }
         * { margin: 0; padding: 0; box-sizing: border-box; } html { scroll-behavior: smooth; }
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--primary); line-height: 1.6; overflow-x: hidden; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--primary); line-height: 1.6; overflow-x: hidden; }
         nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 16px 24px; background: rgba(10, 10, 15, 0.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
         .nav-content { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
         .logo { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; display: flex; align-items: center; gap: 10px; }
@@ -78,33 +75,34 @@
         footer a { color: var(--accent); text-decoration: none; }
         footer a:hover { text-decoration: underline; }
         @media (max-width: 768px) { .skins-grid, .features-grid { grid-template-columns: 1fr; } .hero h1 { letter-spacing: -1px; } }
+        @media (max-width: 600px) { nav { position: static; } .nav-content { align-items: flex-start; flex-direction: column; gap: 12px; } .nav-links { gap: 16px; flex-wrap: wrap; } .hero { min-height: auto; padding-top: 64px; } }
     </style>
 </head>
 <body>
     <nav>
         <div class="nav-content">
             <div class="logo"><div class="logo-icon">⚔</div>QuestMarker</div>
-            <ul class="nav-links"><li><a href="#skins">Skins</a></li><li><a href="#features">Features</a></li><li><a href="https://github.com/rep0mancer/questmarker-landing">GitHub</a></li></ul>
+            <ul class="nav-links"><li><a href="#skins">Skins</a></li><li><a href="#features">Features</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="support.html">Support</a></li></ul>
         </div>
     </nav>
     <section class="hero">
         <div class="hero-bg"><div class="hero-glow"></div><div class="hero-glow-2"></div></div>
-        <div class="hero-badge">✨ <span>iOS App</span> — SwiftUI-powered</div>
+        <div class="hero-badge">◆ <span>iOS task manager</span></div>
         <h1>Every Task Is a <span class="accent">Quest</span></h1>
-        <p class="hero-subtitle">QuestMarker transforms your daily to-dos into immersive game-style missions. Choose your skin. Complete your objectives. Level up your productivity.</p>
+        <p class="hero-subtitle">QuestMarker gives one practical task list three distinctive interfaces. Switch skins without duplicating or losing your tasks.</p>
         <div class="hero-cta">
-            <a href="#" class="btn btn-primary">Coming Soon to App Store</a>
-            <a href="https://github.com/rep0mancer/questmarker-landing" class="btn btn-secondary">View on GitHub</a>
+            <a href="#features" class="btn btn-primary">Explore Features</a>
+            <a href="support.html" class="btn btn-secondary">Get Support</a>
         </div>
         <div class="phone-mockup-hero">
             <div class="phone-frame">
                 <div class="phone-screen">
                     <div class="phone-notch"></div>
                     <div style="padding: 40px 16px 16px; text-align: center;">
-                        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); margin-bottom: 16px;">▸ ACTIVE QUESTS</div>
-                        <div style="background: var(--surface); border-radius: 12px; padding: 12px; margin-bottom: 8px; border-left: 3px solid var(--accent); text-align: left;"><div style="font-size: 13px; font-weight: 600;">Submit quarterly report</div><div style="font-size: 11px; color: var(--secondary); margin-top: 4px;">REWARD: 150 XP</div></div>
-                        <div style="background: var(--surface); border-radius: 12px; padding: 12px; margin-bottom: 8px; border-left: 3px solid var(--nukeboy); text-align: left;"><div style="font-size: 13px; font-weight: 600;">Call the dentist</div><div style="font-size: 11px; color: var(--secondary); margin-top: 4px;">REWARD: 50 XP</div></div>
-                        <div style="background: var(--surface); border-radius: 12px; padding: 12px; border-left: 3px solid var(--helljumpers); text-align: left;"><div style="font-size: 13px; font-weight: 600;">Morning workout</div><div style="font-size: 11px; color: var(--secondary); margin-top: 4px;">REWARD: 75 XP</div></div>
+                        <div style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--accent); margin-bottom: 16px;">▸ ACTIVE QUESTS</div>
+                        <div style="background: var(--surface); border-radius: 12px; padding: 12px; margin-bottom: 8px; border-left: 3px solid var(--accent); text-align: left;"><div style="font-size: 13px; font-weight: 600;">Submit quarterly report</div><div style="font-size: 11px; color: var(--secondary); margin-top: 4px;">DUE TODAY · HIGH</div></div>
+                        <div style="background: var(--surface); border-radius: 12px; padding: 12px; margin-bottom: 8px; border-left: 3px solid var(--nukeboy); text-align: left;"><div style="font-size: 13px; font-weight: 600;">Call the dentist</div><div style="font-size: 11px; color: var(--secondary); margin-top: 4px;">TOMORROW · 09:00</div></div>
+                        <div style="background: var(--surface); border-radius: 12px; padding: 12px; border-left: 3px solid var(--helljumpers); text-align: left;"><div style="font-size: 13px; font-weight: 600;">Morning workout</div><div style="font-size: 11px; color: var(--secondary); margin-top: 4px;">NO DUE DATE</div></div>
                     </div>
                 </div>
             </div>
@@ -119,16 +117,16 @@
         <div class="skins-grid">
             <div class="skin-card cybershock"><div class="skin-icon">🌃</div><div class="skin-name">Cybershock</div><p class="skin-desc">Neon-soaked sci-fi journal. Glitch effects, scanlines, and a cyberpunk terminal aesthetic.</p></div>
             <div class="skin-card nukeboy"><div class="skin-icon">💀</div><div class="skin-name">Nukeboy</div><p class="skin-desc">Retro phosphor wrist-terminal. CRT glow, terminal pulses, and 80s post-apocalyptic vibes.</p></div>
-            <div class="skin-card helljumpers"><div class="skin-icon">🚀</div><div class="skin-name">Helljumpers 2</div><p class="skin-desc">Tactical galactic ops-map. Radar sweeps, orbital beams, and military precision.</p></div>
+            <div class="skin-card helljumpers"><div class="skin-icon">🚀</div><div class="skin-name">Helljumpers</div><p class="skin-desc">Tactical galactic ops-map. Radar sweeps, orbital beams, and military precision.</p></div>
         </div>
     </section>
     <section class="features" id="features">
         <div class="features-inner">
             <div class="features-header"><div class="section-label">Features</div><h2 class="section-title">Built for Real Life</h2></div>
             <div class="features-grid">
-                <div class="feature-card"><div class="feature-icon">📋</div><div class="feature-title">Full Task Editor</div><p class="feature-desc">Title, notes, objectives, attachments, due dates, reminders, repeat rules, priority & categories.</p></div>
+                <div class="feature-card"><div class="feature-icon">📋</div><div class="feature-title">Practical Task Details</div><p class="feature-desc">Titles, notes, priorities, due dates, and optional reminders keep each task clear and actionable.</p></div>
                 <div class="feature-card"><div class="feature-icon">🔔</div><div class="feature-title">Smart Reminders</div><p class="feature-desc">Local notifications scheduled per quest. Never miss a mission-critical deadline.</p></div>
-                <div class="feature-card"><div class="feature-icon">♻️</div><div class="feature-title">Trash & Restore</div><p class="feature-desc">Accidentally deleted? Restore from trash within the session or permanently purge.</p></div>
+                <div class="feature-card"><div class="feature-icon">♻️</div><div class="feature-title">Trash & Restore</div><p class="feature-desc">Move tasks to trash, restore them when needed, or remove them permanently.</p></div>
                 <div class="feature-card"><div class="feature-icon">💾</div><div class="feature-title">Persistent Storage</div><p class="feature-desc">All quests saved locally. Your data stays on your device — no cloud required.</p></div>
                 <div class="feature-card"><div class="feature-icon">🎨</div><div class="feature-title">Skin Independence</div><p class="feature-desc">Create a quest in one skin — it's fully visible and editable in every other skin too.</p></div>
                 <div class="feature-card"><div class="feature-icon">⚡</div><div class="feature-title">Haptic Feedback</div><p class="feature-desc">Satisfying completion animations with skin-specific haptics. Every quest feels earned.</p></div>
@@ -136,13 +134,13 @@
         </div>
     </section>
     <section class="cta-section">
-        <h2 class="cta-title">Ready to Level Up?</h2>
-        <p class="cta-subtitle">QuestMarker is coming to the App Store. Subscribe for early access or fork the project on GitHub.</p>
+        <h2 class="cta-title">Your Tasks Stay Yours</h2>
+        <p class="cta-subtitle">Read how QuestMarker handles your data or visit the support page for practical help.</p>
         <div class="cta-buttons">
-            <a href="https://github.com/rep0mancer/questmarker-landing" class="btn btn-primary">View on GitHub</a>
-            <a href="https://github.com/rep0mancer/QuestMarker" class="btn btn-secondary">Source Code</a>
+            <a href="privacy.html" class="btn btn-primary">Read Privacy Policy</a>
+            <a href="support.html" class="btn btn-secondary">QuestMarker Support</a>
         </div>
     </section>
-    <footer><p>QuestMarker © 2026 · Built with SwiftUI · <a href="https://github.com/rep0mancer">@rep0mancer</a></p></footer>
+    <footer><p>QuestMarker © 2026 · <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a></p></footer>
 </body>
 </html>
