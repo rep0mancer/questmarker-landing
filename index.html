@@ -9,7 +9,7 @@
     <meta property="og:description" content="A focused iOS task manager with cyber, retro-terminal, and tactical sci-fi interfaces.">
     <meta property="og:type" content="website">
     <style>
-        :root { --bg: #0A0A0F; --surface: #14141F; --surface-elevated: #1A1A28; --primary: #FFFFFF; --accent: #00F0FF; --accent-glow: rgba(0, 240, 255, 0.25); --accent-secondary: #FF2D6B; --accent-secondary-glow: rgba(255, 45, 107, 0.25); --nukeboy: #39FF14; --helljumpers: #FFB800; --secondary: #6B7280; --border: #1F1F2E; }
+        :root { --bg: #0A0A0F; --surface: #14141F; --surface-elevated: #1A1A28; --primary: #FFFFFF; --accent: #00F0FF; --accent-glow: rgba(0, 240, 255, 0.25); --accent-secondary: #FF2D6B; --accent-secondary-glow: rgba(255, 45, 107, 0.25); --nukeboy: #39FF14; --helljumpers: #FFB800; --secondary: #9CA3AF; --border: #1F1F2E; }
         * { margin: 0; padding: 0; box-sizing: border-box; } html { scroll-behavior: smooth; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--primary); line-height: 1.6; overflow-x: hidden; }
         nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 16px 24px; background: rgba(10, 10, 15, 0.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
@@ -79,12 +79,13 @@
     </style>
 </head>
 <body>
-    <nav>
+    <nav aria-label="Main navigation">
         <div class="nav-content">
             <div class="logo"><div class="logo-icon">⚔</div>QuestMarker</div>
             <ul class="nav-links"><li><a href="#skins">Skins</a></li><li><a href="#features">Features</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="support.html">Support</a></li></ul>
         </div>
     </nav>
+    <main>
     <section class="hero">
         <div class="hero-bg"><div class="hero-glow"></div><div class="hero-glow-2"></div></div>
         <div class="hero-badge">◆ <span>iOS task manager</span></div>
@@ -125,9 +126,9 @@
             <div class="features-header"><div class="section-label">Features</div><h2 class="section-title">Built for Real Life</h2></div>
             <div class="features-grid">
                 <div class="feature-card"><div class="feature-icon">📋</div><div class="feature-title">Practical Task Details</div><p class="feature-desc">Titles, notes, priorities, due dates, and optional reminders keep each task clear and actionable.</p></div>
-                <div class="feature-card"><div class="feature-icon">🔔</div><div class="feature-title">Smart Reminders</div><p class="feature-desc">Local notifications scheduled per quest. Never miss a mission-critical deadline.</p></div>
+                <div class="feature-card"><div class="feature-icon">🔔</div><div class="feature-title">Smart Reminders</div><p class="feature-desc">Optional local notifications require notification permission and use the reminder time you schedule.</p></div>
                 <div class="feature-card"><div class="feature-icon">♻️</div><div class="feature-title">Trash & Restore</div><p class="feature-desc">Move tasks to trash, restore them when needed, or remove them permanently.</p></div>
-                <div class="feature-card"><div class="feature-icon">💾</div><div class="feature-title">Persistent Storage</div><p class="feature-desc">All quests saved locally. Your data stays on your device — no cloud required.</p></div>
+                <div class="feature-card"><div class="feature-icon">💾</div><div class="feature-title">Persistent Storage</div><p class="feature-desc">Tasks and settings are stored locally and may be included in normal Apple device backups, depending on your backup settings.</p></div>
                 <div class="feature-card"><div class="feature-icon">🎨</div><div class="feature-title">Skin Independence</div><p class="feature-desc">Create a quest in one skin — it's fully visible and editable in every other skin too.</p></div>
                 <div class="feature-card"><div class="feature-icon">⚡</div><div class="feature-title">Haptic Feedback</div><p class="feature-desc">Satisfying completion animations with skin-specific haptics. Every quest feels earned.</p></div>
             </div>
@@ -141,6 +142,7 @@
             <a href="support.html" class="btn btn-secondary">QuestMarker Support</a>
         </div>
     </section>
+    </main>
     <footer><p>QuestMarker © 2026 · <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a></p></footer>
 </body>
 </html>

@@ -30,13 +30,28 @@ class DocumentParser(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = {name.lower(): value or "" for name, value in attrs}
         tag = tag.lower()
-        for attribute in ("src", "data", "poster"):
+        for attribute in ("src", "data", "poster", "action", "formaction"):
             self._record_external_url(attributes.get(attribute, ""))
         for attribute in ("srcset", "imagesrcset"):
             for candidate in attributes.get(attribute, "").split(","):
                 self._record_external_url(candidate.strip().split(" ", 1)[0])
         if tag not in {"a", "area"}:
             self._record_external_url(attributes.get("href", ""))
+        self._record_external_url(attributes.get("xlink:href", ""))
+        for ping_url in attributes.get("ping", "").split():
+            self._record_external_url(ping_url)
+        if tag == "meta" and attributes.get("http-equiv", "").lower() == "refresh":
+            refresh = re.search(
+                r"(?:^|;)\s*url\s*=\s*([\"']?)([^\"';\s]+)\1",
+                attributes.get("content", ""),
+                flags=re.IGNORECASE,
+            )
+            if refresh:
+                self._record_external_url(refresh.group(2))
+        if tag == "iframe" and attributes.get("srcdoc"):
+            embedded = DocumentParser()
+            embedded.feed(attributes["srcdoc"])
+            self._load_time_attribute_urls.extend(embedded.external_load_time_urls)
         if attributes.get("style"):
             self._css_parts.append(attributes["style"])
 
